@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitFlex Registration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full bg-gray-800 rounded-2xl shadow-2xl p-8 border border-gray-700">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-500 mb-2">🚀 FitFlex</h1>
+            <p class="text-gray-400">Fast Registration System</p>
+        </div>
+
+        <div id="status" class="hidden mb-4 p-3 rounded-lg text-center text-sm"></div>
+
+        <form id="regForm" class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Registration Method</label>
+                <select id="method" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                    <option value="phone">📞 Phone Number</option>
+                    <option value="email">✉️ Email Address</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Value (Phone/Email)</label>
+                <input type="text" id="value" placeholder="e.g. 923001234567" required class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Count (Requests)</label>
+                <input type="number" id="count" value="1" min="1" max="100" required class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-300 transform hover:scale-105 flex items-center justify-center">
+                <span>Start Registration</span>
+            </button>
+        </form>
+
+        <div class="mt-8 pt-6 border-t border-gray-700 text-center">
+            <a href="/admin" class="text-gray-500 hover:text-blue-400 text-sm transition">Admin Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('regForm');
+        const status = document.getElementById('status');
+        const btn = document.getElementById('submitBtn');
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Processing...';
+            status.className = 'mb-4 p-3 rounded-lg text-center text-sm bg-blue-900/50 text-blue-200 block';
+            status.innerText = '🚀 Starting requests...';
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        method: document.getElementById('method').value,
+                        value: document.getElementById('value').value,
+                        count: document.getElementById('count').value
+                    })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    status.className = 'mb-4 p-3 rounded-lg text-center text-sm bg-green-900/50 text-green-200 block';
+                    status.innerText = `✅ Done! Success: ${data.results.success}, Failed: ${data.results.failed}`;
+                } else {
+                    status.className = 'mb-4 p-3 rounded-lg text-center text-sm bg-red-900/50 text-red-200 block';
+                    status.innerText = '❌ Error: ' + (data.error || 'Failed to process');
+                }
+            } catch (err) {
+                status.className = 'mb-4 p-3 rounded-lg text-center text-sm bg-red-900/50 text-red-200 block';
+                status.innerText = '❌ Connection Error';
+            }
+            btn.disabled = false;
+            btn.innerHTML = 'Start Registration';
+        };
+    </script>
+</body>
+</html>

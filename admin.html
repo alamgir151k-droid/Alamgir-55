@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen p-4">
+    <div id="loginSection" class="max-w-md mx-auto mt-20 bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl">
+        <h2 class="text-2xl font-bold text-center mb-6">👮 Admin Login</h2>
+        <div id="loginError" class="hidden mb-4 p-3 bg-red-900/50 text-red-200 rounded text-sm text-center"></div>
+        <div class="space-y-4">
+            <input type="email" id="email" placeholder="Email" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="password" id="password" placeholder="Password" class="w-full bg-gray-700 border border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button onclick="login()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-bold transition">Login</button>
+        </div>
+    </div>
+
+    <div id="adminSection" class="hidden max-w-4xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-500">📊 Dashboard</h1>
+            <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg text-sm">Logout</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                <p class="text-gray-400 text-sm">Total Requests</p>
+                <h3 id="totalRequests" class="text-3xl font-bold mt-1">0</h3>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                <p class="text-gray-400 text-sm">Maintenance Mode</p>
+                <button id="maintBtn" onclick="toggle('maint')" class="mt-2 px-4 py-1 rounded-full text-xs font-bold bg-gray-600">OFF</button>
+            </div>
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700">
+                <p class="text-gray-400 text-sm">Auto Approve</p>
+                <button id="autoBtn" onclick="toggle('auto')" class="mt-2 px-4 py-1 rounded-full text-xs font-bold bg-gray-600">OFF</button>
+            </div>
+        </div>
+
+        <div class="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+            <div class="p-4 border-b border-gray-700 font-bold">Recent Activity</div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-gray-700/50 text-gray-400">
+                        <tr>
+                            <th class="p-4">Time</th>
+                            <th class="p-4">Method</th>
+                            <th class="p-4">Value</th>
+                            <th class="p-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logTable">
+                        <!-- Logs will appear here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('admin_token');
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const res = await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'login', email, password })
+            });
+            const data = await res.json();
+            if (data.success) {
+                localStorage.setItem('admin_token', data.token);
+                location.reload();
+            } else {
+                const err = document.getElementById('loginError');
+                err.innerText = data.error;
+                err.classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('admin_token');
+            location.reload();
+        }
+
+        async function loadStats() {
+            if (!token) return;
+            const res = await fetch('/api/admin?token=' + token);
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('adminSection').classList.remove('hidden');
+                document.getElementById('totalRequests').innerText = data.stats.total;
+                
+                const mBtn = document.getElementById('maintBtn');
+                mBtn.innerText = data.stats.maint ? 'ON' : 'OFF';
+                mBtn.className = `mt-2 px-4 py-1 rounded-full text-xs font-bold ${data.stats.maint ? 'bg-red-600' : 'bg-green-600'}`;
+
+                const aBtn = document.getElementById('autoBtn');
+                aBtn.innerText = data.stats.auto ? 'ON' : 'OFF';
+                aBtn.className = `mt-2 px-4 py-1 rounded-full text-xs font-bold ${data.stats.auto ? 'bg-green-600' : 'bg-gray-600'}`;
+
+                const table = document.getElementById('logTable');
+                table.innerHTML = data.logs.map(log => `
+                    <tr class="border-t border-gray-700">
+                        <td class="p-4 text-gray-400">${new Date(log.time).toLocaleTimeString()}</td>
+                        <td class="p-4 uppercase">${log.method}</td>
+                        <td class="p-4">${log.value}</td>
+                        <td class="p-4 text-blue-400">${log.status}</td>
+                    </tr>
+                `).join('');
+            } else {
+                localStorage.removeItem('admin_token');
+            }
+        }
+
+        async function toggle(type) {
+            await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'toggle', type, token })
+            });
+            loadStats();
+        }
+
+        if (token) loadStats();
+    </script>
+</body>
+</html>
